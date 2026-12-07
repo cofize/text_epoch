@@ -1,0 +1,38 @@
+{
+ "model": "rubert",
+ "kind": "transformer",
+ "hf_name": "DeepPavlov/rubert-base-cased",
+ "bin_years": 25,
+ "train_fragments": 5780,
+ "fit_seconds": 1076,
+ "frag_words_median": 269,
+ "genres": [
+  "поэзия",
+  "проза",
+  "публицистика"
+ ],
+ "eras": [
+  "1800-1824",
+  "1825-1849",
+  "1850-1874",
+  "1875-1899",
+  "1900-1924",
+  "1925-1949"
+ ],
+ "args": {
+  "data": "новый датасет/dataset.jsonl",
+  "runs": "runs_new",
+  "bin_years": 25,
+  "seed": 42,
+  "max_per_cell": 0,
+  "max_train": 0,
+  "dict": "новый датасет/markers",
+  "dict_all": false,
+  "hf_name": null,
+  "epochs": 3,
+  "batch": 8,
+  "accum": 2,
+  "lr": 2e-05,
+  "max_len": 512
+ }
+}
