@@ -115,7 +115,7 @@
 ## История изменений контракта
 
 | Версия | Дата | Что изменилось | Обоснование |
-|---|---|---|---|---|
-| 1.0 | 05.10 | первая фиксация: `period`, `score`, `genre`, `dated_markers` | — | 
-| 1.1 | 03.11 | добавлены `genre_score`, `period_range`, `granularity`, `alternatives`, `model_version`, коды ошибок | расширение ответа без поломки v1.0 | 
-| 1.2 | не позже 27.11 | необязательный `genre` в запросе; `genre_source`, `genre_method`, `genre_scores`, `period_scores`, `markers_found`, `warnings`, `dictionary`, `stub`, `text_length`; ошибка `unknown_genre`; убраны жанр «право» и название «критика/публицистика» | подключение модели и ручной выбор жанра | 
+|---|---|---|---|
+| 1.0 | 05.10 | первая фиксация: `period`, `score`, `genre`, `dated_markers` | — |
+| 1.1 | 03.11 | добавлены `genre_score`, `period_range`, `granularity`, `alternatives`, `model_version`, коды ошибок | расширение ответа без поломки v1.0 |
+| 1.2 | не позже 27.11 | необязательный `genre` в запросе; `genre_source`, `genre_method`, `genre_scores`, `period_scores`, `markers_found`, `warnings`, `dictionary`, `stub`, `text_length`; ошибка `unknown_genre`; убраны жанр «право» и название «критика/публицистика» | подключение модели и ручной выбор жанра |
