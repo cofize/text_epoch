@@ -1,0 +1,425 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Text Epoch API",
+    "version": "1.2.0",
+    "description": "API сервиса автоматического определения жанра и исторического периода русскоязычного текста."
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "Текущий сервер"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Анализ текста"
+    },
+    {
+      "name": "Состояние сервиса"
+    }
+  ],
+  "paths": {
+    "/api/analyze": {
+      "post": {
+        "tags": [
+          "Анализ текста"
+        ],
+        "summary": "Определить жанр и исторический период текста",
+        "operationId": "analyzeText",
+        "description": "Текст: от 50 до 10 000 символов; не менее 60% букв должны быть кириллическими. Жанр можно определить автоматически или указать явно.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalyzeRequest"
+              },
+              "examples": {
+                "automatic": {
+                  "summary": "Автоматический жанр",
+                  "value": {
+                    "text": "Здесь должен быть русский текст длиной не менее пятидесяти символов."
+                  }
+                },
+                "selectedGenre": {
+                  "summary": "Жанр задан пользователем",
+                  "value": {
+                    "text": "Здесь должен быть русский текст длиной не менее пятидесяти символов.",
+                    "genre": "проза"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Результат анализа",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyzeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Некорректный запрос, пустой, слишком короткий или длинный текст либо неизвестный жанр",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Слишком большой HTTP-запрос",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Текст не распознан как русскоязычный",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Модель временно недоступна",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Внутренняя ошибка сервера",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/health": {
+      "get": {
+        "tags": [
+          "Состояние сервиса"
+        ],
+        "summary": "Проверить состояние сервиса",
+        "operationId": "getHealth",
+        "responses": {
+          "200": {
+            "description": "Сервис доступен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Нет доступных словарей",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AnalyzeRequest": {
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 50,
+            "maxLength": 10000,
+            "description": "Русскоязычный текст для анализа."
+          },
+          "genre": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "поэзия",
+              "проза",
+              "публицистика",
+              "auto"
+            ],
+            "description": "Необязательный жанр. При отсутствии поля, null, пустой строке или auto определяется автоматически."
+          }
+        }
+      },
+      "ScoreItem": {
+        "type": "object",
+        "properties": {
+          "genre": {
+            "type": "string"
+          },
+          "period": {
+            "type": "string"
+          },
+          "score": {
+            "type": "number"
+          }
+        }
+      },
+      "PeriodRange": {
+        "type": "object",
+        "required": [
+          "from",
+          "to"
+        ],
+        "properties": {
+          "from": {
+            "type": "integer"
+          },
+          "to": {
+            "type": "integer"
+          }
+        }
+      },
+      "DatedMarker": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "start": {
+            "type": "integer"
+          },
+          "end": {
+            "type": "integer"
+          },
+          "category": {
+            "type": "string"
+          },
+          "weight": {
+            "type": "number"
+          },
+          "log_ratio": {
+            "type": "number"
+          },
+          "points_to": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          }
+        }
+      },
+      "AnalyzeResponse": {
+        "type": "object",
+        "required": [
+          "genre",
+          "genre_score",
+          "genre_source",
+          "genre_method",
+          "genre_scores",
+          "period",
+          "period_range",
+          "granularity",
+          "score",
+          "alternatives",
+          "period_scores",
+          "dated_markers",
+          "markers_found",
+          "text_length",
+          "warnings",
+          "dictionary",
+          "stub",
+          "model_version"
+        ],
+        "properties": {
+          "genre": {
+            "type": "string",
+            "enum": [
+              "поэзия",
+              "проза",
+              "публицистика"
+            ]
+          },
+          "genre_score": {
+            "type": "number"
+          },
+          "genre_source": {
+            "type": "string",
+            "enum": [
+              "user",
+              "model"
+            ]
+          },
+          "genre_method": {
+            "type": "string"
+          },
+          "genre_scores": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScoreItem"
+            }
+          },
+          "period": {
+            "type": "string"
+          },
+          "period_range": {
+            "$ref": "#/components/schemas/PeriodRange"
+          },
+          "granularity": {
+            "type": "integer"
+          },
+          "score": {
+            "type": "number"
+          },
+          "alternatives": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "period": {
+                  "type": "string"
+                },
+                "score": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "period_scores": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "period": {
+                  "type": "string"
+                },
+                "score": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "dated_markers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DatedMarker"
+            },
+            "description": "Найденные лексические маркеры с позициями символов."
+          },
+          "markers_found": {
+            "type": "integer"
+          },
+          "text_length": {
+            "type": "integer"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "dictionary": {
+            "type": "object",
+            "properties": {
+              "genre": {
+                "type": "string"
+              },
+              "markers": {
+                "type": "integer"
+              },
+              "demo": {
+                "type": "boolean"
+              }
+            }
+          },
+          "stub": {
+            "type": "boolean"
+          },
+          "model_version": {
+            "type": "string"
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "required": [
+          "error",
+          "message"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "HealthResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "contract": {
+            "type": "string"
+          },
+          "model_version": {
+            "type": "string"
+          },
+          "stub": {
+            "type": "boolean"
+          },
+          "genres": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "genre_method": {
+            "type": "string"
+          },
+          "dictionaries": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "dictionaries_demo": {
+            "type": "boolean"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}
